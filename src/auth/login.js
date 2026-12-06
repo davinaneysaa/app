@@ -7,7 +7,10 @@ export function loginWithIdentifier(db, { identifier, password, role }) {
   const identifierColumn = role === 'admin' ? 'username' : 'nis';
 
   const user = db
-    .prepare(`SELECT * FROM users WHERE role = ? AND ${identifierColumn} = ?`)
+    .prepare(
+      `SELECT * FROM users
+       WHERE role = ? AND ${identifierColumn} = ? AND is_active = 1`
+    )
     .get(role, identifier);
 
   if (!user || !verifyPassword(password, user.password_hash)) {

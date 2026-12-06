@@ -49,21 +49,6 @@ export function dashboardPage({ user, className = null, unreadNotifications = 0 
   );
 }
 
-export function adminPage({ user, unreadNotifications = 0 }) {
-  return layout(
-    'Admin',
-    `<p>Halo, <strong>${escapeHtml(user.name)}</strong></p>
-     <p>Anda login sebagai admin.</p>
-     <form method="post" action="/logout">
-       <button type="submit">Keluar</button>
-     </form>
-    <p><a href="/profile">Edit profil</a></p>
-    <p><a href="/tasks">Lihat tugas</a></p>
-    <p><a href="/notes">Lihat catatan &amp; forum</a></p>
-    <p><a href="/notifications">Notifikasi${unreadNotifications ? ` (${unreadNotifications})` : ''}</a></p>`
-  );
-}
-
 export function forbiddenPage() {
   return layout(
     'Akses ditolak',

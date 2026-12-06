@@ -26,7 +26,9 @@ export function getSessionUser(db, sessionId) {
       `SELECT u.*
        FROM sessions s
        JOIN users u ON u.id = s.user_id
-       WHERE s.id = ? AND julianday(s.expires_at) > julianday('now')`
+       WHERE s.id = ?
+       AND u.is_active = 1
+       AND julianday(s.expires_at) > julianday('now')`
     )
     .get(hashToken(sessionId)) ?? null;
 }

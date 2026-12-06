@@ -39,6 +39,14 @@ Scheduler berjalan saat server hidup (setiap 60 detik, bisa diatur `REMINDER_INT
 - Mode presentasi: `REMINDER_PRESENTATION=1` mempersingkat jendela menjadi H-1 2 menit sebelum tenggat dan H+1 3x pada +1/+2/+3 menit.
 - Email ditulis ke `data/mail.log` saat menjalankan server; test memakai memory sink.
 
+## Kelola admin
+
+- `/admin` menampilkan ringkasan, semua akun, tugas, dan catatan forum kelas.
+- `/admin/students`, `/admin/teachers`, dan `/admin/classes` untuk create/edit/nonaktifkan/hapus siswa, guru, dan kelas.
+- Akun yang dinonaktifkan tidak bisa login; sesi lama dibersihkan. Penghapusan akun ditolak bila masih memiliki tugas, catatan, atau komentar.
+- Admin dapat membaca tugas/catatan forum dan tidak dapat membuat/mengubah/menghapus unggahan forum.
+- Migrasi `004_admin.sql` menambahkan status aktif pengguna.
+
 Demo guru: NIP `1998000001` / `guru123` (hanya untuk demo; ganti di production).
 
 ## Tes
@@ -60,6 +68,8 @@ npm test
 - `src/comments.js` — komentar pada tugas/catatan.
 - `src/notifications.js` — notifikasi in-app, email sink, dan rekap notifikasi.
 - `src/reminders.js` — jadwal pengingat, tick scheduler, dan mode presentasi.
+- `src/admin.js` — validasi dan layanan kelola akun siswa/guru serta kelas.
+- `src/pages/admin.js` — halaman dashboard dan manajemen admin.
 - `src/pages/tasks.js` — daftar, form, detail, dan rekap tugas.
 - `src/pages/notes.js` — daftar, form, detail, dan notifikasi.
 - `src/pages/` — halaman auth, profil, tugas, catatan, dan notifikasi.

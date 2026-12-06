@@ -9,7 +9,9 @@ import {
   getSessionUser,
   sessionCookie,
 } from './auth/session.js';
-import { adminPage, dashboardPage, forbiddenPage, loginPage } from './pages/auth.js';
+import { dashboardPage, forbiddenPage, loginPage } from './pages/auth.js';
+import { adminDashboardPage, adminClassesPage, adminClassFormPage, adminStudentsPage, adminStudentFormPage, adminTeachersPage, adminTeacherFormPage } from './pages/admin.js';
+import { createClass, createStudent, createTeacher, deleteUser, getAccountWithClass, getAdminDashboard, listClasses, listStudents, listTeachers, toggleUserActive, updateClass, updateStudent, updateTeacher } from './admin.js';
 import { profilePage } from './pages/profile.js';
 import { updateProfile } from './profile.js';
 import { addComment, listComments } from './comments.js';
@@ -79,6 +81,19 @@ function currentClass(db, user) {
 
 function currentClassName(db, user) {
   return currentClass(db, user).name;
+}
+
+function requireAdmin(db, req, res) {
+  const user = currentUser(db, req);
+  if (!user) {
+    redirect(res, '/login/admin');
+    return null;
+  }
+  if (user.role !== 'admin') {
+    html(res, 403, forbiddenPage());
+    return null;
+  }
+  return user;
 }
 
 function redirect(res, location) {
@@ -909,25 +924,453 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
       }
 
       if (req.method === 'GET' && url.pathname === '/admin') {
-        const user = currentUser(db, req);
-        if (!user) {
-          redirect(res, '/login/admin');
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        html(
+          res,
+          200,
+          adminDashboardPage({
+            user: admin,
+            dashboard: getAdminDashboard(db),
+            unreadNotifications: unreadNotificationCount(db, admin.id),
+          })
+        );
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/admin/students') {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        html(
+          res,
+          200,
+          adminStudentsPage({
+            user: admin,
+            students: listStudents(db),
+            classes: listClasses(db),
+            success: url.searchParams.get('success') === '1',
+            error: url.searchParams.get('error') ?? '',
+          })
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/admin/students') {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const body = new URLSearchParams(await readBody(req));
+        const result = createStudent(db, Object.fromEntries(body.entries()));
+
+        if (result.ok) {
+          redirect(res, '/admin/students?success=1');
           return;
         }
 
-        if (user.role !== 'admin') {
-          html(res, 403, forbiddenPage());
+        if (result.status === 400) {
+          html(
+            res,
+            400,
+            adminStudentsPage({
+              user: admin,
+              students: listStudents(db),
+              classes: listClasses(db),
+              errors: result.errors,
+              values: result.values,
+            })
+          );
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      const studentEditMatch = /^\/admin\/students\/(\d+)\/edit$/.exec(url.pathname);
+      if (req.method === 'GET' && studentEditMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const student = getAccountWithClass(db, Number(studentEditMatch[1]));
+        if (!student) {
+          html(res, 404, notFoundPage());
           return;
         }
 
         html(
           res,
           200,
-          adminPage({
-            user,
-            unreadNotifications: unreadNotificationCount(db, user.id),
+          adminStudentFormPage({
+            user: admin,
+            student,
+            classes: listClasses(db),
+            isEdit: true,
           })
         );
+        return;
+      }
+
+      const studentUpdateMatch = /^\/admin\/students\/(\d+)$/.exec(url.pathname);
+      if (req.method === 'POST' && studentUpdateMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const id = Number(studentUpdateMatch[1]);
+        const body = new URLSearchParams(await readBody(req));
+        const result = updateStudent(db, admin.id, id, Object.fromEntries(body.entries()));
+
+        if (result.ok) {
+          redirect(res, '/admin/students?success=1');
+          return;
+        }
+
+        if (result.status === 400) {
+          const student = getAccountWithClass(db, id);
+          html(
+            res,
+            400,
+            adminStudentFormPage({
+              user: admin,
+              student,
+              classes: listClasses(db),
+              errors: result.errors,
+              values: result.values,
+              isEdit: true,
+            })
+          );
+          return;
+        }
+
+        if (result.status === 404) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      const studentToggleMatch = /^\/admin\/students\/(\d+)\/toggle$/.exec(url.pathname);
+      if (req.method === 'POST' && studentToggleMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const result = toggleUserActive(db, admin.id, Number(studentToggleMatch[1]));
+        if (!result.ok) {
+          if (result.status === 404) {
+            html(res, 404, notFoundPage());
+            return;
+          }
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        redirect(res, '/admin/students?success=1');
+        return;
+      }
+
+      const studentDeleteMatch = /^\/admin\/students\/(\d+)\/delete$/.exec(url.pathname);
+      if (req.method === 'POST' && studentDeleteMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const result = deleteUser(db, admin.id, Number(studentDeleteMatch[1]));
+        if (result.ok) {
+          redirect(res, '/admin/students?success=1');
+          return;
+        }
+
+        if (result.status === 409) {
+          html(
+            res,
+            409,
+            adminStudentsPage({
+              user: admin,
+              students: listStudents(db),
+              classes: listClasses(db),
+              error: result.error ?? 'Tidak dapat menghapus akun.',
+            })
+          );
+          return;
+        }
+
+        if (result.status === 404) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      const teacherEditMatch = /^\/admin\/teachers\/(\d+)\/edit$/.exec(url.pathname);
+      if (req.method === 'GET' && teacherEditMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const teacher = getAccountWithClass(db, Number(teacherEditMatch[1]));
+        if (!teacher) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(
+          res,
+          200,
+          adminTeacherFormPage({
+            user: admin,
+            teacher,
+            classes: listClasses(db),
+            isEdit: true,
+          })
+        );
+        return;
+      }
+
+      const teacherUpdateMatch = /^\/admin\/teachers\/(\d+)$/.exec(url.pathname);
+      if (req.method === 'POST' && teacherUpdateMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const id = Number(teacherUpdateMatch[1]);
+        const body = new URLSearchParams(await readBody(req));
+        const result = updateTeacher(db, admin.id, id, Object.fromEntries(body.entries()));
+
+        if (result.ok) {
+          redirect(res, '/admin/teachers?success=1');
+          return;
+        }
+
+        if (result.status === 400) {
+          const teacher = getAccountWithClass(db, id);
+          html(
+            res,
+            400,
+            adminTeacherFormPage({
+              user: admin,
+              teacher,
+              classes: listClasses(db),
+              errors: result.errors,
+              values: result.values,
+              isEdit: true,
+            })
+          );
+          return;
+        }
+
+        if (result.status === 404) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/admin/teachers') {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        html(
+          res,
+          200,
+          adminTeachersPage({
+            user: admin,
+            teachers: listTeachers(db),
+            classes: listClasses(db),
+            success: url.searchParams.get('success') === '1',
+          })
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/admin/teachers') {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const body = new URLSearchParams(await readBody(req));
+        const result = createTeacher(db, Object.fromEntries(body.entries()));
+
+        if (result.ok) {
+          redirect(res, '/admin/teachers?success=1');
+          return;
+        }
+
+        if (result.status === 400) {
+          html(
+            res,
+            400,
+            adminTeachersPage({
+              user: admin,
+              teachers: listTeachers(db),
+              classes: listClasses(db),
+              errors: result.errors,
+              values: result.values,
+            })
+          );
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      const teacherToggleMatch = /^\/admin\/teachers\/(\d+)\/toggle$/.exec(url.pathname);
+      if (req.method === 'POST' && teacherToggleMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const result = toggleUserActive(db, admin.id, Number(teacherToggleMatch[1]));
+        if (!result.ok) {
+          if (result.status === 404) {
+            html(res, 404, notFoundPage());
+            return;
+          }
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        redirect(res, '/admin/teachers?success=1');
+        return;
+      }
+
+      const teacherDeleteMatch = /^\/admin\/teachers\/(\d+)\/delete$/.exec(url.pathname);
+      if (req.method === 'POST' && teacherDeleteMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const result = deleteUser(db, admin.id, Number(teacherDeleteMatch[1]));
+        if (result.ok) {
+          redirect(res, '/admin/teachers?success=1');
+          return;
+        }
+
+        if (result.status === 409) {
+          html(
+            res,
+            409,
+            adminTeachersPage({
+              user: admin,
+              teachers: listTeachers(db),
+              classes: listClasses(db),
+              error: result.error ?? 'Tidak dapat menghapus akun.',
+            })
+          );
+          return;
+        }
+
+        if (result.status === 404) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/admin/classes') {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        html(
+          res,
+          200,
+          adminClassesPage({
+            user: admin,
+            classes: listClasses(db),
+            success: url.searchParams.get('success') === '1',
+          })
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/admin/classes') {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const body = new URLSearchParams(await readBody(req));
+        const result = createClass(db, Object.fromEntries(body.entries()));
+
+        if (result.ok) {
+          redirect(res, '/admin/classes?success=1');
+          return;
+        }
+
+        if (result.status === 400) {
+          html(
+            res,
+            400,
+            adminClassesPage({
+              user: admin,
+              classes: listClasses(db),
+              errors: result.errors,
+              values: result.values,
+            })
+          );
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
+        return;
+      }
+
+      const classEditMatch = /^\/admin\/classes\/(\d+)\/edit$/.exec(url.pathname);
+      if (req.method === 'GET' && classEditMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const classRow = listClasses(db).find((row) => row.id === Number(classEditMatch[1]));
+        if (!classRow) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(
+          res,
+          200,
+          adminClassFormPage({ user: admin, classRow, isEdit: true })
+        );
+        return;
+      }
+
+      const classUpdateMatch = /^\/admin\/classes\/(\d+)$/.exec(url.pathname);
+      if (req.method === 'POST' && classUpdateMatch) {
+        const admin = requireAdmin(db, req, res);
+        if (!admin) return;
+
+        const id = Number(classUpdateMatch[1]);
+        const body = new URLSearchParams(await readBody(req));
+        const result = updateClass(db, id, Object.fromEntries(body.entries()));
+
+        if (result.ok) {
+          redirect(res, '/admin/classes?success=1');
+          return;
+        }
+
+        if (result.status === 400) {
+          const classRow = listClasses(db).find((row) => row.id === id);
+          html(
+            res,
+            400,
+            adminClassFormPage({
+              user: admin,
+              classRow,
+              errors: result.errors,
+              values: result.values,
+              isEdit: true,
+            })
+          );
+          return;
+        }
+
+        if (result.status === 404) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        html(res, 403, forbiddenPage());
         return;
       }
 

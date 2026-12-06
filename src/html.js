@@ -8,7 +8,7 @@ export function escapeHtml(value) {
   })[character]);
 }
 
-export function layout(title, content) {
+export function layout(title, content, { wide = false } = {}) {
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -16,7 +16,7 @@ export function layout(title, content) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 0 16px; color: #1f2933; }
+    body { font-family: system-ui, sans-serif; max-width: ${wide ? '1000px' : '520px'}; margin: 40px auto; padding: 0 16px; color: #1f2933; }
     label { display: block; margin-top: 14px; font-weight: 600; }
     input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
     .error { color: #b00020; font-size: 0.9rem; margin: 4px 0 0; }
