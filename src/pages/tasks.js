@@ -1,5 +1,6 @@
 import { escapeHtml, layout } from '../html.js';
 import { canChangeTaskStatus, canEditTask } from '../tasks.js';
+import { commentsSection } from './comments.js';
 
 function statusLabel(status) {
   return status === 'done' ? 'Selesai' : 'Belum';
@@ -30,7 +31,7 @@ export function tasksPage({
 
       return `<article class="task">
         <div class="task-body">
-          <h3>${escapeHtml(task.title)}</h3>
+          <h3><a href="/tasks/${task.id}">${escapeHtml(task.title)}</a></h3>
           <p>${escapeHtml(task.subject)} · Tenggat: ${escapeHtml(formatDue(task.due_at))}</p>
           <p class="hint">Oleh: ${escapeHtml(task.created_by_name)}${user.role === 'student' ? ` · Status Anda: <strong>${escapeHtml(statusLabel(task.my_status))}</strong>` : ''}</p>
         </div>
@@ -115,6 +116,47 @@ export function taskFormPage({ task = null, errors = {}, values = {}, isEdit = f
       <button type="submit">${isEdit ? 'Perbarui tugas' : 'Simpan tugas'}</button>
     </form>
     <p><a href="/tasks">Batal</a></p>`
+  );
+}
+
+export function taskDetailPage({
+  task,
+  comments = [],
+  canComment = false,
+  canEdit = false,
+  canDelete = false,
+  success = false,
+}) {
+  return layout(
+    task.title,
+    `<style>
+      .task-detail { border: 1px solid #d9e2ec; border-radius: 8px; padding: 16px; margin: 16px 0; }
+      .task-detail h1 { margin-top: 0; }
+      .task-meta { color: #52606d; }
+      .task-description { white-space: pre-wrap; margin: 16px 0; }
+      .task-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+      .comments { border-top: 1px solid #d9e2ec; margin-top: 24px; padding-top: 16px; }
+      .comment { border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px; margin: 8px 0; }
+      .comment p { margin: 4px 0; }
+      textarea { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
+      .success { color: #0b6b3a; }
+    </style>
+    <div class="task-detail">
+      <h1>${escapeHtml(task.title)}</h1>
+      <p class="task-meta">${escapeHtml(task.subject)} · Tenggat: ${escapeHtml(formatDue(task.due_at))} · Oleh: ${escapeHtml(task.created_by_name)}</p>
+      ${task.description ? `<div class="task-description">${escapeHtml(task.description).replace(/\n/g, '<br>')}</div>` : ''}
+      ${canEdit || canDelete ? `<div class="task-actions">
+        ${canEdit ? `<a href="/tasks/${task.id}/edit">Ubah</a>` : ''}
+        ${canDelete ? `<form method="post" action="/tasks/${task.id}/delete" onsubmit="return confirm('Hapus tugas?')"><button>Hapus</button></form>` : ''}
+      </div>` : ''}
+    </div>
+    ${commentsSection({
+      comments,
+      canComment,
+      formAction: `/tasks/${task.id}/comments`,
+      success,
+    })}
+    <p><a href="/tasks">Kembali ke tugas</a></p>`
   );
 }
 

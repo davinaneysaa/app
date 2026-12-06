@@ -30,7 +30,7 @@ export function loginPage({ error = '', identifier = '', mode = 'student' } = {}
   );
 }
 
-export function dashboardPage({ user, className = null }) {
+export function dashboardPage({ user, className = null, unreadNotifications = 0 }) {
   const roleLabel = user.role === 'teacher' ? 'Guru wali' : 'Siswa';
 
   return layout(
@@ -43,11 +43,13 @@ export function dashboardPage({ user, className = null }) {
         <button type="submit">Keluar</button>
       </form>
       <p><a href="/profile">Edit profil</a></p>
-      <p><a href="/tasks">Lihat tugas</a></p>`
+      <p><a href="/tasks">Lihat tugas</a></p>
+      <p><a href="/notes">Lihat catatan &amp; forum</a></p>
+      <p><a href="/notifications">Notifikasi${unreadNotifications ? ` (${unreadNotifications})` : ''}</a></p>`
   );
 }
 
-export function adminPage({ user }) {
+export function adminPage({ user, unreadNotifications = 0 }) {
   return layout(
     'Admin',
     `<p>Halo, <strong>${escapeHtml(user.name)}</strong></p>
@@ -56,7 +58,9 @@ export function adminPage({ user }) {
        <button type="submit">Keluar</button>
      </form>
     <p><a href="/profile">Edit profil</a></p>
-    <p><a href="/tasks">Lihat tugas</a></p>`
+    <p><a href="/tasks">Lihat tugas</a></p>
+    <p><a href="/notes">Lihat catatan &amp; forum</a></p>
+    <p><a href="/notifications">Notifikasi${unreadNotifications ? ` (${unreadNotifications})` : ''}</a></p>`
   );
 }
 

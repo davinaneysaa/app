@@ -25,6 +25,9 @@ Demo admin: `admin` / `admin123` (hanya untuk demo; ganti di production).
 - Edit profil di `/profile` untuk siswa, guru, dan admin.
 - Tugas kelas-wide di `/tasks`: daftar/filter status dan mata pelajaran, buat tugas, ubah status sendiri (siswa), edit/hapus milik sendiri atau tugas kelas oleh guru, admin hanya membaca.
 - Rekap guru di `/tasks/recap`: status kumpul/tidak per siswa, tanpa skor atau nilai.
+- Catatan & forum di `/notes`: catatan pribadi siswa, bagikan ke forum, catatan guru otomatis dibagikan, dan komentar pada catatan.
+- Komentar pada tugas di detail tugas `/tasks/:id`; terlihat forum dan memberi notifikasi ke pengunggah.
+- Notifikasi in-app di `/notifications`: notifikasi unggahan tugas/catatan ke seluruh forum kelas dan komentar ke pengunggah, disertai email ke sink test/file `data/mail.log`.
 
 Demo guru: NIP `1998000001` / `guru123` (hanya untuk demo; ganti di production).
 
@@ -43,8 +46,12 @@ npm test
 - `src/auth/` — sesi dan login.
 - `src/profile.js` — validasi/update profil.
 - `src/tasks.js` — validasi dan aturan aksi tugas.
-- `src/pages/tasks.js` — daftar dan form tugas.
-- `src/pages/` — halaman auth, profil, dan tugas.
+- `src/notes.js` — validasi, visibilitas, dan CRUD catatan.
+- `src/comments.js` — komentar pada tugas/catatan.
+- `src/notifications.js` — notifikasi in-app, email sink, dan rekap notifikasi.
+- `src/pages/tasks.js` — daftar, form, detail, dan rekap tugas.
+- `src/pages/notes.js` — daftar, form, detail, dan notifikasi.
+- `src/pages/` — halaman auth, profil, tugas, catatan, dan notifikasi.
 - `migrations/` — SQL manual sederhana.
 - `test/` — test `node:test`.
 

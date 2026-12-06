@@ -1,3 +1,5 @@
+import { deleteCommentsForTarget } from './comments.js';
+
 const DUE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 
 function normalizeTaskInput(input) {
@@ -82,6 +84,14 @@ export function canEditTask(user, task) {
   return task.created_by === user.id && task.class_id === user.class_id;
 }
 
+export function canViewTask(user, task) {
+  return Boolean(task) && (user.role === 'admin' || task.class_id === user.class_id);
+}
+
+export function canCommentOnTask(user, task) {
+  return Boolean(task) && user.role !== 'admin' && task.class_id === user.class_id;
+}
+
 export function canChangeTaskStatus(user, task) {
   return user.role === 'student' && task.class_id === user.class_id;
 }
@@ -117,6 +127,7 @@ export function deleteTask(db, user, taskId) {
   if (!task) return { ok: false, status: 404 };
   if (!canEditTask(user, task)) return { ok: false, status: 403 };
 
+  deleteCommentsForTarget(db, 'task', taskId);
   db.prepare('DELETE FROM tasks WHERE id = ?').run(taskId);
   return { ok: true };
 }

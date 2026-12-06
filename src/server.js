@@ -1,11 +1,12 @@
 import { createServer } from './app.js';
+import { createFileEmailSink } from './notifications.js';
 import { config } from './config.js';
 import { migrate, openDatabase } from './db.js';
 
 const db = openDatabase(config.databasePath);
 migrate(db);
 
-const server = createServer({ db });
+const server = createServer({ db, emailSink: createFileEmailSink() });
 
 server.listen(config.port, () => {
   console.log(`Todo app listening on http://localhost:${config.port}`);
