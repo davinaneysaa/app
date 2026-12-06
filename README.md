@@ -1,4 +1,4 @@
-# To-Do List Kelas — Fondasi
+# To-Do List Kelas
 
 Aplikasi web lokal untuk satu kelas: siswa, guru wali, dan admin.
 
@@ -23,6 +23,8 @@ Demo admin: `admin` / `admin123` (hanya untuk demo; ganti di production).
 - Login guru di `/login/guru` dengan NIP + password.
 - Login admin terpisah di `/login/admin` dengan halaman admin terproteksi `/admin`.
 - Edit profil di `/profile` untuk siswa, guru, dan admin.
+- Tugas kelas-wide di `/tasks`: daftar/filter status dan mata pelajaran, buat tugas, ubah status sendiri (siswa), edit/hapus milik sendiri atau tugas kelas oleh guru, admin hanya membaca.
+- Rekap guru di `/tasks/recap`: status kumpul/tidak per siswa, tanpa skor atau nilai.
 
 Demo guru: NIP `1998000001` / `guru123` (hanya untuk demo; ganti di production).
 
@@ -40,7 +42,9 @@ npm test
 - `src/seed.js` — seed kelas, admin demo, dan guru demo.
 - `src/auth/` — sesi dan login.
 - `src/profile.js` — validasi/update profil.
-- `src/pages/` — halaman auth dan profil.
+- `src/tasks.js` — validasi dan aturan aksi tugas.
+- `src/pages/tasks.js` — daftar dan form tugas.
+- `src/pages/` — halaman auth, profil, dan tugas.
 - `migrations/` — SQL manual sederhana.
 - `test/` — test `node:test`.
 

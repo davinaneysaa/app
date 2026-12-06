@@ -12,6 +12,18 @@ import {
 import { adminPage, dashboardPage, forbiddenPage, loginPage } from './pages/auth.js';
 import { profilePage } from './pages/profile.js';
 import { updateProfile } from './profile.js';
+import {
+  canEditTask,
+  createTask,
+  deleteTask,
+  getTaskForUser,
+  listSubjects,
+  listTaskRecap,
+  listTasks,
+  setTaskStatus,
+  updateTask,
+} from './tasks.js';
+import { notFoundPage, recapPage, taskFormPage, tasksPage } from './pages/tasks.js';
 
 function readBody(req, limit = 1_000_000) {
   return new Promise((resolve, reject) => {
@@ -194,6 +206,233 @@ export function createServer({ db } = {}) {
           : null;
 
         html(res, 200, dashboardPage({ user, className: classRow?.name ?? null }));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/tasks') {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        const statusParam = url.searchParams.get('status') ?? 'all';
+        const status = ['pending', 'done', 'all'].includes(statusParam) ? statusParam : 'all';
+        const subject = String(url.searchParams.get('subject') ?? '');
+        const tasks = listTasks(db, user, { status, subject });
+        const subjects = listSubjects(db, user);
+
+        html(
+          res,
+          200,
+          tasksPage({
+            user,
+            tasks,
+            subjects,
+            filters: { status, subject },
+            className: currentClassName(db, user),
+            success: url.searchParams.get('success') === '1',
+          })
+        );
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/tasks/new') {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        if (user.role === 'admin') {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        html(res, 200, taskFormPage({ user }));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/tasks/recap') {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        if (user.role === 'student') {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        html(res, 200, recapPage({ recap: listTaskRecap(db, user) }));
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/tasks') {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        if (user.role === 'admin') {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        const body = new URLSearchParams(await readBody(req));
+        const input = Object.fromEntries(body.entries());
+        const result = createTask(db, user, input);
+
+        if (!result.ok) {
+          if (result.status === 403) {
+            html(res, 403, forbiddenPage());
+            return;
+          }
+          html(res, 400, taskFormPage({ user, errors: result.errors, values: result.values }));
+          return;
+        }
+
+        redirect(res, '/tasks?success=1');
+        return;
+      }
+
+      const editMatch = /^\/tasks\/(\d+)\/edit$/.exec(url.pathname);
+      if (req.method === 'GET' && editMatch) {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        if (user.role === 'admin') {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        const task = getTaskForUser(db, Number(editMatch[1]), user.id);
+        if (!task) {
+          html(res, 404, notFoundPage());
+          return;
+        }
+
+        if (!canEditTask(user, task)) {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        html(res, 200, taskFormPage({
+          user,
+          task,
+          values: {
+            title: task.title,
+            subject: task.subject,
+            due_at: task.due_at,
+            description: task.description ?? '',
+          },
+          isEdit: true,
+        }));
+        return;
+      }
+
+      const updateMatch = /^\/tasks\/(\d+)\/edit$/.exec(url.pathname);
+      if (updateMatch) {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        if (user.role === 'admin') {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        const body = new URLSearchParams(await readBody(req));
+        const input = Object.fromEntries(body.entries());
+        const result = updateTask(db, user, Number(updateMatch[1]), input);
+
+        if (!result.ok) {
+          if (result.status === 404) {
+            html(res, 404, notFoundPage());
+            return;
+          }
+          if (result.status === 403) {
+            html(res, 403, forbiddenPage());
+            return;
+          }
+          html(res, 400, taskFormPage({
+            user,
+            task: { id: Number(updateMatch[1]) },
+            errors: result.errors,
+            values: result.values,
+            isEdit: true,
+          }));
+          return;
+        }
+
+        redirect(res, '/tasks?success=1');
+        return;
+      }
+
+      const deleteMatch = /^\/tasks\/(\d+)\/delete$/.exec(url.pathname);
+      if (deleteMatch) {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        if (user.role === 'admin') {
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        const result = deleteTask(db, user, Number(deleteMatch[1]));
+        if (!result.ok) {
+          if (result.status === 404) {
+            html(res, 404, notFoundPage());
+            return;
+          }
+          html(res, 403, forbiddenPage());
+          return;
+        }
+
+        redirect(res, '/tasks?success=1');
+        return;
+      }
+
+      const statusMatch = /^\/tasks\/(\d+)\/status$/.exec(url.pathname);
+      if (statusMatch) {
+        const user = currentUser(db, req);
+        if (!user) {
+          redirect(res, '/login');
+          return;
+        }
+
+        const body = new URLSearchParams(await readBody(req));
+        const result = setTaskStatus(
+          db,
+          Number(statusMatch[1]),
+          user.id,
+          String(body.get('status') ?? '')
+        );
+
+        if (!result.ok) {
+          if (result.status === 404) {
+            html(res, 404, notFoundPage());
+            return;
+          }
+          if (result.status === 403) {
+            html(res, 403, forbiddenPage());
+            return;
+          }
+          redirect(res, '/tasks');
+          return;
+        }
+
+        redirect(res, '/tasks?success=1');
         return;
       }
 

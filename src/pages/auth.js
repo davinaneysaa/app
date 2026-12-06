@@ -42,7 +42,8 @@ export function dashboardPage({ user, className = null }) {
       <form method="post" action="/logout">
         <button type="submit">Keluar</button>
       </form>
-      <p><a href="/profile">Edit profil</a></p>`
+      <p><a href="/profile">Edit profil</a></p>
+      <p><a href="/tasks">Lihat tugas</a></p>`
   );
 }
 
@@ -54,7 +55,8 @@ export function adminPage({ user }) {
      <form method="post" action="/logout">
        <button type="submit">Keluar</button>
      </form>
-    <p><a href="/profile">Edit profil</a></p>`
+    <p><a href="/profile">Edit profil</a></p>
+    <p><a href="/tasks">Lihat tugas</a></p>`
   );
 }
 
