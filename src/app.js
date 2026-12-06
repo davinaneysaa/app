@@ -96,6 +96,17 @@ function requireAdmin(db, req, res) {
   return user;
 }
 
+function isSameOriginRequest(req) {
+  const raw = req.headers.origin ?? req.headers.referer;
+  if (!raw) return true;
+
+  try {
+    return new URL(raw).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
+
 function redirect(res, location) {
   res.writeHead(303, { Location: location });
   res.end();
@@ -114,6 +125,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
+
+      if (req.method === 'POST' && !isSameOriginRequest(req)) {
+        html(res, 403, forbiddenPage());
+        return;
+      }
 
       if (req.method === 'GET' && url.pathname === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });

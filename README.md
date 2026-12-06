@@ -39,6 +39,27 @@ Scheduler berjalan saat server hidup (setiap 60 detik, bisa diatur `REMINDER_INT
 - Mode presentasi: `REMINDER_PRESENTATION=1` mempersingkat jendela menjadi H-1 2 menit sebelum tenggat dan H+1 3x pada +1/+2/+3 menit.
 - Email ditulis ke `data/mail.log` saat menjalankan server; test memakai memory sink.
 
+## Rehearsal presentasi
+
+Untuk latihan presentasi, jalankan server dengan data demo dan jendela pengingat yang dipersingkat:
+
+```bash
+cd app
+npm run demo:presentation
+```
+
+Buka `http://localhost:3100`. Skrip memakai `data/presentation.db` dan menulis email test ke `data/presentation-mail.log`. Gunakan akun demo berikut:
+
+- Siswa: NIS `12345/2025.001` / password `siswa123`
+- Guru: NIP `1998000001` / password `guru123`
+- Admin: `admin` / `admin123`
+
+Data demo sudah berisi tugas `Tugas Presentasi` (tenggat sekitar 5 menit setelah skrip dimulai) dan catatan `Catatan Presentasi` yang dibagikan ke forum. Setiap kali skrip dijalankan, tugas demo diperbarui ke tenggat baru, jadi latihan bisa diulang. Untuk fresh state, hentikan server lalu hapus `data/presentation.db` dan `data/presentation-mail.log`.
+
+Alur demo cepat: admin membuka `/admin` untuk melihat ringkasan dan batas baca-saja; guru membuat tugas dan membuka `/tasks/recap`; siswa login, memfilter tugas, mengubah status, membuat dan membagikan catatan, lalu berkomentar. Notifikasi muncul di `/notifications` dan emailnya masuk ke log. Mode presentasi menggeser jendela pengingat menjadi H-1 2 menit dan H+1 1/2/3 menit; jalankan `npm test` untuk memastikan mode normal tetap tidak terpengaruh.
+
+Alur dan slide presentasi lengkap ada di `PRESENTATION.md`.
+
 ## Kelola admin
 
 - `/admin` menampilkan ringkasan, semua akun, tugas, dan catatan forum kelas.
