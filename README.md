@@ -29,6 +29,16 @@ Demo admin: `admin` / `admin123` (hanya untuk demo; ganti di production).
 - Komentar pada tugas di detail tugas `/tasks/:id`; terlihat forum dan memberi notifikasi ke pengunggah.
 - Notifikasi in-app di `/notifications`: notifikasi unggahan tugas/catatan ke seluruh forum kelas dan komentar ke pengunggah, disertai email ke sink test/file `data/mail.log`.
 
+## Pengingat email
+
+Scheduler berjalan saat server hidup (setiap 60 detik, bisa diatur `REMINDER_INTERVAL_MS`).
+
+- Normal: pengingat harian pukul 09:00 WIB sampai H-1; H-1 1x; H+1 3x pada +1 jam, +6 jam, dan +12 jam.
+- Tugas dibuat <24 jam sebelum tenggat tetap mendapat catch-up.
+- Tugas yang sudah selesai tidak dipengingat; pengiriman idempoten dan tercatat di tabel `reminders`.
+- Mode presentasi: `REMINDER_PRESENTATION=1` mempersingkat jendela menjadi H-1 2 menit sebelum tenggat dan H+1 3x pada +1/+2/+3 menit.
+- Email ditulis ke `data/mail.log` saat menjalankan server; test memakai memory sink.
+
 Demo guru: NIP `1998000001` / `guru123` (hanya untuk demo; ganti di production).
 
 ## Tes
@@ -49,6 +59,7 @@ npm test
 - `src/notes.js` — validasi, visibilitas, dan CRUD catatan.
 - `src/comments.js` — komentar pada tugas/catatan.
 - `src/notifications.js` — notifikasi in-app, email sink, dan rekap notifikasi.
+- `src/reminders.js` — jadwal pengingat, tick scheduler, dan mode presentasi.
 - `src/pages/tasks.js` — daftar, form, detail, dan rekap tugas.
 - `src/pages/notes.js` — daftar, form, detail, dan notifikasi.
 - `src/pages/` — halaman auth, profil, tugas, catatan, dan notifikasi.
