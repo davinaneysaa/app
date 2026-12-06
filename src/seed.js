@@ -26,6 +26,18 @@ export function seedDemo(db) {
     ).run('Administrator', 'admin', hashPassword('admin123'));
   }
 
+  // Kolom `nis` dipakai sebagai identitas unik; untuk guru nilainya NIP.
+  const teacherNip = '1998000001';
+  const existingTeacher = db
+    .prepare("SELECT id FROM users WHERE role = 'teacher' AND nis = ?")
+    .get(teacherNip);
+  if (!existingTeacher) {
+    db.prepare(
+      `INSERT INTO users (name, username, nis, email, password_hash, role, class_id)
+       VALUES (?, NULL, ?, ?, ?, 'teacher', ?)`
+    ).run('Guru Wali', teacherNip, 'guru@example.com', hashPassword('guru123'), classId);
+  }
+
   return { classId };
 }
 

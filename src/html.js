@@ -8,7 +8,7 @@ export function escapeHtml(value) {
   })[character]);
 }
 
-function layout(title, content) {
+export function layout(title, content) {
   return `<!doctype html>
 <html lang="id">
 <head>
@@ -36,7 +36,7 @@ export function registerPage({ errors = {}, values = {}, success = false } = {})
   if (success) {
     return layout(
       'Registrasi berhasil',
-      '<p class="success">Akun berhasil dibuat.</p><p><a href="/register">Kembali ke form</a></p>'
+      '<p class="success">Akun berhasil dibuat.</p><p><a href="/login">Silakan login</a></p>'
     );
   }
 

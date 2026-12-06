@@ -11,7 +11,7 @@ npm run seed
 npm run dev
 ```
 
-Buka `http://localhost:3000/register` untuk mendaftar siswa, atau `/health` untuk cek server.
+Buka `http://localhost:3000/register` untuk mendaftar siswa, `/login` untuk siswa, atau `/health` untuk cek server.
 
 Demo admin: `admin` / `admin123` (hanya untuk demo; ganti di production).
 
@@ -19,6 +19,12 @@ Demo admin: `admin` / `admin123` (hanya untuk demo; ganti di production).
 
 - Registrasi siswa: validasi NIS, email, kode kelas; duplikat NIS/email diblokir; password disimpan sebagai hash scrypt.
 - Tampilan daftar siswa server-rendered di `/register`.
+- Login siswa di `/login`, dashboard terproteksi `/dashboard`, logout via `POST /logout`.
+- Login guru di `/login/guru` dengan NIP + password.
+- Login admin terpisah di `/login/admin` dengan halaman admin terproteksi `/admin`.
+- Edit profil di `/profile` untuk siswa, guru, dan admin.
+
+Demo guru: NIP `1998000001` / `guru123` (hanya untuk demo; ganti di production).
 
 ## Tes
 
@@ -31,7 +37,10 @@ npm test
 - `src/server.js` — entry point HTTP.
 - `src/app.js` — factory server dan route health.
 - `src/db.js` — koneksi SQLite dan migration.
-- `src/seed.js` — seed kelas dan admin demo.
+- `src/seed.js` — seed kelas, admin demo, dan guru demo.
+- `src/auth/` — sesi dan login.
+- `src/profile.js` — validasi/update profil.
+- `src/pages/` — halaman auth dan profil.
 - `migrations/` — SQL manual sederhana.
 - `test/` — test `node:test`.
 
@@ -40,6 +49,7 @@ npm test
 - HTTP server: `node:http` bawaan.
 - Database: `node:sqlite`, file `data/app.db`.
 - Test runner: `node:test`.
-- Sesi: tabel SQLite (implementasi auth fase berikutnya).
+- Sesi: tabel SQLite, cookie `HttpOnly`/`SameSite=Lax`.
+- Identitas guru: NIP disimpan di kolom `users.nis` karena schema memakai kolom itu sebagai identitas unik siswa/guru.
 - UI: server-rendered + minimal JS.
 - Migration: file SQL manual + status sederhana.
