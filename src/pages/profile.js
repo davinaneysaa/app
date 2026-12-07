@@ -31,7 +31,8 @@ export function profilePage({
 
   return layout(
     'Edit profil',
-    `<form method="post" action="/profile">
+    `<h1>Edit profil</h1>
+    <form method="post" action="/profile" class="form-card">
       ${success ? '<p class="success">Profil berhasil diperbarui.</p>' : ''}
 
       <label for="name">Nama lengkap</label>
@@ -50,6 +51,7 @@ export function profilePage({
     <p><a href="${backLink}">Kembali</a></p>
     <form method="post" action="/logout">
       <button type="submit">Keluar</button>
-    </form>`
+    </form>`,
+    { user, variant: 'profile' }
   );
 }

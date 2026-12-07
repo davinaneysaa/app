@@ -12,5 +12,8 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "dependencies": {
+    "lottie-web": "^5.13.0"
   }
 }

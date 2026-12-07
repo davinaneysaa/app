@@ -38,17 +38,25 @@ export function notesPage({ user, notes = [], className = null, success = false 
                 <h3><a href="/notes/${note.id}">${escapeHtml(note.title)}</a></h3>
                 <p>${escapeHtml(previewBody(note.body))}${String(note.body ?? '').length > 180 ? '…' : ''}</p>
                 <p class="note-meta">
-                  <span class="badge">${escapeHtml(noteRoleBadge(note))}</span>
-                  ${note.shared_to_forum ? '<span class="badge">Untuk forum</span>' : '<span class="badge">Pribadi</span>'}
+                  <span class="badge ${note.owner_role === 'teacher' ? 'badge--primary' : ''}">${escapeHtml(noteRoleBadge(note))}</span>
+                  ${note.shared_to_forum ? '<span class="badge badge--success">Untuk forum</span>' : '<span class="badge">Pribadi</span>'}
                   ${note.owner_id === user.id ? '<span class="badge">Milik Anda</span>' : ''}
                   Oleh: ${escapeHtml(note.owner_name)}
                 </p>
               </div>
-              <div class="note-actions"><a href="/notes/${note.id}">Buka</a></div>
+              <div class="note-actions"><a class="button button--secondary button--small" href="/notes/${note.id}">Buka</a></div>
             </article>`
           )
           .join('')
-      : '<p>Belum ada catatan.</p>'}`
+      : `<div class="empty-state">
+          <div class="lottie-frame" data-lottie="/animations/empty-notes.json"></div>
+          <h3>Belum ada catatan</h3>
+          <p>Buat catatan pribadi atau bagikan pertama Anda ke forum kelas.</p>
+          <p><a class="button button--small" href="/notes/new">Buat catatan</a></p>
+        </div>`
+    }
+  `,
+    { user }
   );
 }
 
@@ -66,7 +74,7 @@ export function noteFormPage({ user, note = null, errors = {}, values = {}, isEd
       textarea { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
     </style>
     <h1>${isEdit ? 'Ubah catatan' : 'Buat catatan'}</h1>
-    <form method="post" action="${action}">
+    <form method="post" action="${action}" class="form-card">
       <label for="title">Judul</label>
       <input id="title" name="title" value="${escapeHtml(title)}">
       ${errors.title ? `<p class="error">${escapeHtml(errors.title)}</p>` : ''}
@@ -84,11 +92,13 @@ export function noteFormPage({ user, note = null, errors = {}, values = {}, isEd
 
       <button type="submit">${isEdit ? 'Perbarui catatan' : 'Simpan catatan'}</button>
     </form>
-    <p><a href="/notes">Batal</a></p>`
+    <p><a href="/notes">Batal</a></p>`,
+    { user }
   );
 }
 
 export function noteDetailPage({
+  user,
   note,
   comments = [],
   canComment = false,
@@ -130,11 +140,12 @@ export function noteDetailPage({
       formAction: `/notes/${note.id}/comments`,
       success,
     })}
-    <p><a href="/notes">Kembali ke catatan</a></p>`
+    <p><a href="/notes">Kembali ke catatan</a></p>`,
+    { user }
   );
 }
 
-export function notificationsPage({ notifications = [], success = false }) {
+export function notificationsPage({ user, notifications = [], success = false }) {
   return layout(
     'Notifikasi',
     `<style>
@@ -165,7 +176,14 @@ export function notificationsPage({ notifications = [], success = false }) {
             </div>`;
           })
           .join('')
-      : '<p>Belum ada notifikasi.</p>'}
-    <p><a href="/dashboard">Kembali ke dashboard</a></p>`
+      : `<div class="empty-state">
+        <div class="lottie-frame" data-lottie="/animations/empty-notifications.json"></div>
+        <h3>Belum ada notifikasi</h3>
+        <p>Tugas dan komentar baru akan muncul di sini.</p>
+        <p><a class="button button--small" href="/dashboard">Ke dashboard</a></p>
+      </div>`
+    }
+    <p><a href="/dashboard">Kembali ke dashboard</a></p>`,
+    { user }
   );
 }

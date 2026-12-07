@@ -1,0 +1,13 @@
+{
+  "folders": [
+    {
+      "name": "To-Do List Kelas",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "editor.tabSize": 2,
+    "editor.detectIndentation": false,
+    "files.eol": "\n"
+  }
+}

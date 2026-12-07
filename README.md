@@ -76,6 +76,13 @@ Demo guru: NIP `1998000001` / `guru123` (hanya untuk demo; ganti di production).
 npm test
 ```
 
+## Tampilan
+
+- Tampilan responsif: top bar untuk desktop dan bottom navigasi untuk mobile.
+- Parallax halus di latar, kartu glassmorphism, dan gerakan halamannya dibatasi oleh `prefers-reduced-motion`.
+- Ilustrasi Lottie untuk kondisi kosong (tugas, catatan, notifikasi) memakai `lottie-web` lokal di `public/vendor`.
+- Aset statis dilayani langsung oleh aplikasi: `/styles.css`, `/app.js`, `/lottie-init.js`, `/vendor/...`, dan `/animations/...`.
+
 ## Struktur awal
 
 - `src/server.js` — entry point HTTP.
@@ -94,6 +101,7 @@ npm test
 - `src/pages/tasks.js` — daftar, form, detail, dan rekap tugas.
 - `src/pages/notes.js` — daftar, form, detail, dan notifikasi.
 - `src/pages/` — halaman auth, profil, tugas, catatan, dan notifikasi.
+- `public/` — aset statis UI: `styles.css`, `app.js`, `lottie-init.js`, `vendor/lottie-web.min.js`, dan `animations/*.json`.
 - `migrations/` — SQL manual sederhana.
 - `test/` — test `node:test`.
 

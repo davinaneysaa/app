@@ -21,6 +21,30 @@ test('health endpoint responds 200', async () => {
   }
 });
 
+test('static assets are served for the UI', async () => {
+  const server = createServer();
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const { port } = server.address();
+    const assets = [
+      ['/styles.css', '.bottom-nav'],
+      ['/app.js', 'data-parallax'],
+      ['/lottie-init.js', 'loadAnimation'],
+      ['/animations/empty-tasks.json', '"layers"'],
+    ];
+
+    for (const [path, marker] of assets) {
+      const response = await fetch(`http://127.0.0.1:${port}${path}`);
+      assert.equal(response.status, 200, path);
+      assert.ok((await response.text()).includes(marker), path);
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test('migrations create the schema and are idempotent', () => {
   const { db, cleanup } = createTestDb();
 

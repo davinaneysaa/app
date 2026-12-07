@@ -156,7 +156,7 @@ export function adminDashboardPage({ user, dashboard, unreadNotifications = 0 })
     </section>
 
     <p><a href="/dashboard">Dashboard</a></p>`,
-    { wide: true }
+    { user, wide: true }
   );
 }
 
@@ -247,7 +247,7 @@ export function adminStudentsPage({ user, students = [], classes = [], errors = 
           </tbody>
         </table>`
       : '<p>Belum ada siswa.</p>'}`,
-    { wide: true }
+    { user, wide: true }
   );
 }
 
@@ -301,7 +301,7 @@ export function adminStudentFormPage({ user, student = null, classes = [], error
       <button type="submit">${isEdit ? 'Simpan perubahan' : 'Tambah siswa'}</button>
     </form>
     <p><a href="/admin/students">Kembali ke daftar</a></p>`,
-    { wide: true }
+    { user, wide: true }
   );
 }
 
@@ -391,7 +391,7 @@ export function adminTeachersPage({ user, teachers = [], classes = [], errors = 
           </tbody>
         </table>`
       : '<p>Belum ada guru.</p>'}`,
-    { wide: true }
+    { user, wide: true }
   );
 }
 
@@ -445,7 +445,7 @@ export function adminTeacherFormPage({ user, teacher = null, classes = [], error
       <button type="submit">${isEdit ? 'Simpan perubahan' : 'Tambah guru'}</button>
     </form>
     <p><a href="/admin/teachers">Kembali ke daftar</a></p>`,
-    { wide: true }
+    { user, wide: true }
   );
 }
 
@@ -502,7 +502,7 @@ export function adminClassesPage({ user, classes = [], errors = {}, values = {},
           </tbody>
         </table>`
       : '<p>Belum ada kelas.</p>'}`,
-    { wide: true }
+    { user, wide: true }
   );
 }
 
@@ -536,6 +536,6 @@ export function adminClassFormPage({ user, classRow = null, errors = {}, values 
       <button type="submit">${isEdit ? 'Simpan perubahan' : 'Tambah kelas'}</button>
     </form>
     <p><a href="/admin/classes">Kembali ke daftar</a></p>`,
-    { wide: true }
+    { user, wide: true }
   );
 }

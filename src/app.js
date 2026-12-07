@@ -1,4 +1,7 @@
 import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { registerPage } from './html.js';
 import { registerStudent } from './registration.js';
 import { loginWithIdentifier } from './auth/login.js';
@@ -90,7 +93,7 @@ function requireAdmin(db, req, res) {
     return null;
   }
   if (user.role !== 'admin') {
-    html(res, 403, forbiddenPage());
+    html(res, 403, forbiddenPage(user));
     return null;
   }
   return user;
@@ -117,6 +120,33 @@ function html(res, status, body) {
   res.end(body);
 }
 
+const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const staticTypes = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+};
+
+async function serveStatic(req, res, pathname) {
+  if (req.method !== 'GET') return false;
+
+  const filePath = path.resolve(publicDir, `.${pathname}`);
+  if (!filePath.startsWith(`${publicDir}${path.sep}`)) return false;
+  if (!staticTypes[path.extname(filePath)]) return false;
+
+  try {
+    const body = await readFile(filePath);
+    res.writeHead(200, {
+      'Content-Type': staticTypes[path.extname(filePath)],
+      'Cache-Control': 'public, max-age=300',
+    });
+    res.end(body);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
   const notifier = db
     ? createNotifier(db, emailSink)
@@ -125,6 +155,8 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
+
+      if (await serveStatic(req, res, url.pathname)) return;
 
       if (req.method === 'POST' && !isSameOriginRequest(req)) {
         html(res, 403, forbiddenPage());
@@ -268,6 +300,17 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
             user,
             className: classRow?.name ?? null,
             unreadNotifications: unreadNotificationCount(db, user.id),
+            pendingTasks: listTasks(db, user, { status: 'pending' }).slice(0, 3),
+            recentNotes: db
+              .prepare(
+                `SELECT n.*, u.name AS owner_name
+                 FROM notes n
+                 JOIN users u ON u.id = n.owner_id
+                 WHERE n.shared_to_forum = 1 OR n.owner_id = ?
+                 ORDER BY n.created_at DESC, n.id DESC
+                 LIMIT 3`
+              )
+              .all(user.id),
           })
         );
         return;
@@ -309,7 +352,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -325,11 +368,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'student') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
-        html(res, 200, recapPage({ recap: listTaskRecap(db, user) }));
+        html(res, 200, recapPage({ user, recap: listTaskRecap(db, user) }));
         return;
       }
 
@@ -343,7 +386,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const task = getTaskForUser(db, Number(taskDetailMatch[1]), user.id);
         if (!task || !canViewTask(user, task)) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(user));
           return;
         }
 
@@ -351,6 +394,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
           res,
           200,
           taskDetailPage({
+            user,
             task,
             comments: listComments(db, 'task', task.id),
             canComment: canCommentOnTask(user, task),
@@ -372,7 +416,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const task = getTaskForUser(db, Number(taskCommentMatch[1]), user.id);
         if (!task || !canCommentOnTask(user, task)) {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -410,7 +454,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -420,7 +464,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         if (!result.ok) {
           if (result.status === 403) {
-            html(res, 403, forbiddenPage());
+            html(res, 403, forbiddenPage(user));
             return;
           }
           html(res, 400, taskFormPage({ user, errors: result.errors, values: result.values }));
@@ -451,18 +495,18 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
         const task = getTaskForUser(db, Number(editMatch[1]), user.id);
         if (!task) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(user));
           return;
         }
 
         if (!canEditTask(user, task)) {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -489,7 +533,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -499,11 +543,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(user));
             return;
           }
           if (result.status === 403) {
-            html(res, 403, forbiddenPage());
+            html(res, 403, forbiddenPage(user));
             return;
           }
           html(res, 400, taskFormPage({
@@ -529,17 +573,17 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
         const result = deleteTask(db, user, Number(deleteMatch[1]));
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(user));
             return;
           }
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -565,11 +609,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(user));
             return;
           }
           if (result.status === 403) {
-            html(res, 403, forbiddenPage());
+            html(res, 403, forbiddenPage(user));
             return;
           }
           redirect(res, '/tasks');
@@ -608,7 +652,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -624,7 +668,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (user.role === 'admin') {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -634,7 +678,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         if (!result.ok) {
           if (result.status === 403) {
-            html(res, 403, forbiddenPage());
+            html(res, 403, forbiddenPage(user));
             return;
           }
           html(res, 400, noteFormPage({ user, errors: result.errors, values: result.values }));
@@ -668,12 +712,12 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const note = getNote(db, Number(noteDetailMatch[1]));
         if (!note) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(user));
           return;
         }
 
         if (!canViewNote(user, note)) {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -681,6 +725,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
           res,
           200,
           noteDetailPage({
+            user,
             note,
             comments: listComments(db, 'note', note.id),
             canComment: canCommentOnNote(user, note),
@@ -702,12 +747,12 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const note = getNote(db, Number(noteEditMatch[1]));
         if (!note) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(user));
           return;
         }
 
         if (!canEditNote(user, note)) {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -738,12 +783,12 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const note = getNote(db, Number(noteUpdateMatch[1]));
         if (!note) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(user));
           return;
         }
 
         if (!canEditNote(user, note)) {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -753,11 +798,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(user));
             return;
           }
           if (result.status === 403) {
-            html(res, 403, forbiddenPage());
+            html(res, 403, forbiddenPage(user));
             return;
           }
           html(res, 400, noteFormPage({
@@ -798,10 +843,10 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         const result = deleteNote(db, user, Number(noteDeleteMatch[1]));
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(user));
             return;
           }
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -819,7 +864,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const note = getNote(db, Number(noteCommentMatch[1]));
         if (!note || !canCommentOnNote(user, note)) {
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(user));
           return;
         }
 
@@ -860,6 +905,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
           res,
           200,
           notificationsPage({
+            user,
             notifications: listNotifications(db, user.id),
             success: url.searchParams.get('success') === '1',
           })
@@ -1000,7 +1046,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1011,7 +1057,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const student = getAccountWithClass(db, Number(studentEditMatch[1]));
         if (!student) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
@@ -1060,11 +1106,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (result.status === 404) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1076,10 +1122,10 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         const result = toggleUserActive(db, admin.id, Number(studentToggleMatch[1]));
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(admin));
             return;
           }
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(admin));
           return;
         }
 
@@ -1113,11 +1159,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (result.status === 404) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1128,7 +1174,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const teacher = getAccountWithClass(db, Number(teacherEditMatch[1]));
         if (!teacher) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
@@ -1177,11 +1223,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (result.status === 404) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1229,7 +1275,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1241,10 +1287,10 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         const result = toggleUserActive(db, admin.id, Number(teacherToggleMatch[1]));
         if (!result.ok) {
           if (result.status === 404) {
-            html(res, 404, notFoundPage());
+            html(res, 404, notFoundPage(admin));
             return;
           }
-          html(res, 403, forbiddenPage());
+          html(res, 403, forbiddenPage(admin));
           return;
         }
 
@@ -1278,11 +1324,11 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (result.status === 404) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1328,7 +1374,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
@@ -1339,7 +1385,7 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
 
         const classRow = listClasses(db).find((row) => row.id === Number(classEditMatch[1]));
         if (!classRow) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
@@ -1382,17 +1428,18 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         }
 
         if (result.status === 404) {
-          html(res, 404, notFoundPage());
+          html(res, 404, notFoundPage(admin));
           return;
         }
 
-        html(res, 403, forbiddenPage());
+        html(res, 403, forbiddenPage(admin));
         return;
       }
 
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Not found' }));
     } catch (error) {
+      console.error('Request failed:', req.method, req.url, error);
       if (!res.headersSent) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
       }

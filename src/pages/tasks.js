@@ -79,11 +79,21 @@ export function tasksPage({
       <a href="/tasks">Reset</a>
     </form>
 
-    ${cards ? cards : '<p>Belum ada tugas.</p>'}`
+    ${cards
+      ? cards
+      : `<div class="empty-state">
+          <div class="lottie-frame" data-lottie="/animations/empty-tasks.json"></div>
+          <h3>Belum ada tugas</h3>
+          <p>Buat tugas pertama atau ubah filter untuk melihat data lain.</p>
+          <p><a class="button button--small" href="/tasks/new">Buat tugas</a></p>
+        </div>`
+    }
+  `,
+    { user }
   );
 }
 
-export function taskFormPage({ task = null, errors = {}, values = {}, isEdit = false }) {
+export function taskFormPage({ user, task = null, errors = {}, values = {}, isEdit = false }) {
   const title = values.title ?? task?.title ?? '';
   const subject = values.subject ?? task?.subject ?? '';
   const dueAt = values.due_at ?? values.dueAt ?? task?.due_at ?? '';
@@ -96,7 +106,7 @@ export function taskFormPage({ task = null, errors = {}, values = {}, isEdit = f
       textarea { width: 100%; padding: 8px; box-sizing: border-box; font: inherit; }
     </style>
     <h1>${isEdit ? 'Ubah tugas' : 'Buat tugas'}</h1>
-    <form method="post" action="${action}">
+    <form method="post" action="${action}" class="form-card">
       <label for="title">Judul</label>
       <input id="title" name="title" value="${escapeHtml(title)}">
       ${errors.title ? `<p class="error">${escapeHtml(errors.title)}</p>` : ''}
@@ -115,11 +125,13 @@ export function taskFormPage({ task = null, errors = {}, values = {}, isEdit = f
 
       <button type="submit">${isEdit ? 'Perbarui tugas' : 'Simpan tugas'}</button>
     </form>
-    <p><a href="/tasks">Batal</a></p>`
+    <p><a href="/tasks">Batal</a></p>`,
+    { user }
   );
 }
 
 export function taskDetailPage({
+  user,
   task,
   comments = [],
   canComment = false,
@@ -156,18 +168,24 @@ export function taskDetailPage({
       formAction: `/tasks/${task.id}/comments`,
       success,
     })}
-    <p><a href="/tasks">Kembali ke tugas</a></p>`
+    <p><a href="/tasks">Kembali ke tugas</a></p>`,
+    { user }
   );
 }
 
-export function notFoundPage() {
+export function notFoundPage(user = null) {
   return layout(
     'Tugas tidak ditemukan',
-    '<p>Tugas tidak ditemukan.</p><p><a href="/tasks">Kembali ke tugas</a></p>'
+    `<div class="error-page">
+      <h1>Tugas tidak ditemukan</h1>
+      <p>Tugas yang Anda cari tidak ada atau tidak dapat diakses.</p>
+      <p><a class="button" href="/tasks">Kembali ke tugas</a></p>
+    </div>`,
+    { user, variant: 'error' }
   );
 }
 
-export function recapPage({ recap = [] }) {
+export function recapPage({ user, recap = [] }) {
   return layout(
     'Rekap tugas',
     `<style>
@@ -190,6 +208,7 @@ export function recapPage({ recap = [] }) {
           </tbody>
         </table>
       </section>`).join('') : '<p>Belum ada tugas.</p>'}
-    <p><a href="/tasks">Kembali ke tugas</a></p>`
+    <p><a href="/tasks">Kembali ke tugas</a></p>`,
+    { user, wide: true }
   );
 }
