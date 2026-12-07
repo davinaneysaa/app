@@ -75,7 +75,7 @@ Aplikasi ini membantu satu kelas mengelola tugas, catatan forum, komentar, notif
 - Matriks izin: siswa luar kelas, guru luar kelas, admin menulis ditolak.
 - Admin baca tugas/catatan forum, tetapi tidak bisa membuat/mengubah/menghapus.
 - CSRF/Origin pada POST; logout mematikan sesi.
-- `npm test`: 76 tes, termasuk E2E siswa/guru/notifikasi/pengingat, matriks otorisasi, dan aset statis UI.
+- `npm test`: 77 tes, termasuk E2E siswa/guru/notifikasi/pengingat, matriks otorisasi, dan aset statis UI.
 
 **Bicara:** "Keamanan bukan tambahan: izin kelas dan peran dipakai di jalur aksi, bukan hanya tampilan. Test memastikan kasus tidak sah ditolak dan data tidak berubah."
 
@@ -129,7 +129,7 @@ Buka `http://localhost:3100`. Hentikan server dan hapus `data/presentation.db` +
 - [ ] Admin, guru, dan siswa login dengan akun demo.
 - [ ] `/tasks/recap` menampilkan status per siswa.
 - [ ] Notifikasi muncul setelah komentar/pembagian catatan.
-- [ ] `npm test` masih 76/76 sebelum mulai.
+- [ ] `npm test` masih 77/77 sebelum mulai.
 - [ ] Jangan memasukkan kredensial demo ke file yang dipublikasikan.
 
 ## Catatan batas

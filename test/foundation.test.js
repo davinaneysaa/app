@@ -21,6 +21,22 @@ test('health endpoint responds 200', async () => {
   }
 });
 
+test('root redirects to login when there is no session', async () => {
+  const server = createServer();
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const { port } = server.address();
+    const response = await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual' });
+
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('location'), '/login');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test('static assets are served for the UI', async () => {
   const server = createServer();
 

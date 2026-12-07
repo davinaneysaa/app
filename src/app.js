@@ -169,6 +169,13 @@ export function createServer({ db, emailSink = createMemoryEmailSink() } = {}) {
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/') {
+        const user = currentUser(db, req);
+        res.writeHead(303, { Location: user ? '/dashboard' : '/login' });
+        res.end();
+        return;
+      }
+
       if (req.method === 'GET' && url.pathname === '/register') {
         const success = url.searchParams.get('success') === '1';
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
